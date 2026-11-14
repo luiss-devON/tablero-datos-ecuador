@@ -41,8 +41,11 @@ def test_limpiar_toma_una_fila_por_mes_y_arrastra_el_anio(xlsx_tasas):
     assert set(tabla["fuente"]) == {tasas.FUENTE}
 
 
-def test_limpiar_redondea_el_ruido_de_coma_flotante(xlsx_tasas):
-    tabla = tasas.limpiar(xlsx_tasas, FECHA_DESCARGA)
+def test_limpiar_redondea_a_dos_decimales(xlsx_tasas):
+    def cambio(hoja):
+        hoja["F10"] = 2.2249
+
+    tabla = tasas.limpiar(_modificar(xlsx_tasas, cambio), FECHA_DESCARGA)
     activa = tabla[tabla["indicador"] == "tasa_activa_referencial"]
     assert activa["valor"].tolist() == [2.22, 2.45, 2.6, 2.8]
 
@@ -111,3 +114,64 @@ def test_extraer_enlace_falla_si_el_boletin_no_trae_el_cuadro():
 def test_extraer_indice_vigente_falla_si_no_hay_boletines():
     with pytest.raises(FormatoInesperadoError, match="No se encontraron boletines"):
         tasas.extraer_indice_vigente("<p>vacío</p>")
+
+
+def test_limpiar_rechaza_tasas_mensuales_sin_nombre_de_mes(xlsx_tasas):
+    def cambio(hoja):
+        hoja["B14"] = None
+
+    with pytest.raises(FormatoInesperadoError, match="sin nombre de mes"):
+        tasas.limpiar(_modificar(xlsx_tasas, cambio), FECHA_DESCARGA)
+
+
+def test_limpiar_rechaza_un_mes_faltante(xlsx_tasas):
+    def cambio(hoja):
+        hoja.delete_rows(14, 4)
+
+    with pytest.raises(FormatoInesperadoError, match="Faltan meses"):
+        tasas.limpiar(_modificar(xlsx_tasas, cambio), FECHA_DESCARGA)
+
+
+def test_limpiar_rechaza_un_cuadro_que_no_declara_porcentaje(xlsx_tasas):
+    def cambio(hoja):
+        hoja["A4"] = "Puntos básicos"
+
+    with pytest.raises(FormatoInesperadoError, match="unidad"):
+        tasas.limpiar(_modificar(xlsx_tasas, cambio), FECHA_DESCARGA)
+
+
+def test_limpiar_rechaza_columnas_de_tasas_repetidas(xlsx_tasas):
+    def cambio(hoja):
+        hoja["G9"] = "Activa (4)"
+
+    with pytest.raises(FormatoInesperadoError, match="repetidas"):
+        tasas.limpiar(_modificar(xlsx_tasas, cambio), FECHA_DESCARGA)
+
+
+def test_limpiar_rechaza_valores_no_numericos(xlsx_tasas):
+    def cambio(hoja):
+        hoja["E10"] = "n.d."
+
+    with pytest.raises(FormatoInesperadoError, match="no numérico"):
+        tasas.limpiar(_modificar(xlsx_tasas, cambio), FECHA_DESCARGA)
+
+
+def test_limpiar_ubica_las_tasas_aunque_cambien_de_columna(xlsx_tasas):
+    def cambio(hoja):
+        hoja.insert_cols(5)
+
+    original = tasas.limpiar(xlsx_tasas, FECHA_DESCARGA)
+    desplazado = tasas.limpiar(_modificar(xlsx_tasas, cambio), FECHA_DESCARGA)
+    assert desplazado.equals(original)
+
+
+def test_limpiar_acepta_el_anio_guardado_como_numero(xlsx_tasas):
+    def cambio(hoja):
+        hoja["A10"], hoja["A18"] = 2024, 2025
+
+    original = tasas.limpiar(xlsx_tasas, FECHA_DESCARGA)
+    assert tasas.limpiar(_modificar(xlsx_tasas, cambio), FECHA_DESCARGA).equals(original)
+
+
+def test_extraer_enlace_toma_el_cuadro_de_tasas_referenciales():
+    assert tasas.extraer_enlace(HTML_INDICE, URL_INDICE) == URL_ARCHIVO

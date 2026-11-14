@@ -85,3 +85,18 @@ def test_sin_datos_la_app_explica_como_generarlos(tmp_path, monkeypatch):
     app = AppTest.from_file(APP, default_timeout=30).run()
     assert not app.exception
     assert "actualizar_datos.py" in app.error[0].value
+
+
+AVISO_TASAS = "tasas de interés del Banco Central del Ecuador no están disponibles"
+
+
+def test_sin_tasas_la_app_avisa_que_se_generan_localmente(app):
+    app.run()
+    assert any(AVISO_TASAS in caption.value for caption in app.caption)
+
+
+def test_con_tasas_la_app_no_muestra_el_aviso(app, tmp_path):
+    _guardar(tmp_path, "tasa_activa_referencial", "Fuente C")
+    app.run()
+    assert not app.exception
+    assert not any(AVISO_TASAS in caption.value for caption in app.caption)

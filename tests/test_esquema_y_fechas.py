@@ -24,11 +24,13 @@ def test_construir_tabla_aplica_el_esquema_y_ordena():
             Observacion(date(2026, 2, 1), "b", 2.0),
             Observacion(date(2026, 1, 1), "b", 1.0),
             Observacion(date(2026, 1, 1), "a", 3.0),
+            Observacion(date(2026, 2, 1), "a", 4.0),
         ]
     )
     assert list(tabla.columns) == COLUMNAS
-    assert tabla["indicador"].tolist() == ["a", "b", "b"]
-    assert tabla["fecha"].tolist() == ["2026-01-01", "2026-01-01", "2026-02-01"]
+    assert tabla["indicador"].tolist() == ["a", "a", "b", "b"]
+    assert tabla["fecha"].tolist() == ["2026-01-01", "2026-02-01"] * 2
+    assert tabla["valor"].tolist() == [3.0, 4.0, 1.0, 2.0]
     assert set(tabla["fecha_descarga"]) == {"2026-11-13"}
     assert set(tabla["fuente"]) == {"Fuente de prueba"}
 
@@ -81,3 +83,38 @@ def test_fecha_de_periodo_abreviado():
 def test_fecha_de_periodo_abreviado_rechaza_formatos_desconocidos(periodo):
     with pytest.raises(FormatoInesperadoError):
         fecha_de_periodo_abreviado(periodo)
+
+
+def test_validar_tabla_rechaza_meses_faltantes():
+    meses = [Observacion(date(2026, mes, 1), "a", 1.0) for mes in (1, 2, 4)]
+    with pytest.raises(FormatoInesperadoError, match="Faltan meses en a"):
+        _tabla(meses)
+
+
+def test_validar_tabla_acepta_series_que_cruzan_un_cambio_de_anio():
+    meses = [Observacion(date(2025, 12, 1), "a", 1.0), Observacion(date(2026, 1, 1), "a", 1.0)]
+    assert len(_tabla(meses)) == 2
+
+
+def test_validar_tabla_rechaza_indicadores_que_terminan_en_meses_distintos():
+    observaciones = [
+        Observacion(date(2026, 1, 1), "a", 1.0),
+        Observacion(date(2026, 2, 1), "a", 1.0),
+        Observacion(date(2026, 1, 1), "b", 1.0),
+    ]
+    with pytest.raises(FormatoInesperadoError, match="meses distintos"):
+        _tabla(observaciones)
+
+
+def test_validar_tabla_rechaza_valores_infinitos():
+    with pytest.raises(FormatoInesperadoError, match="infinitos"):
+        _tabla([Observacion(date(2026, 1, 1), "a", float("inf"))])
+
+
+def test_validar_tabla_rechaza_fechas_muy_posteriores_a_la_descarga():
+    with pytest.raises(FormatoInesperadoError, match="posteriores a la descarga"):
+        _tabla([Observacion(date(2027, 3, 1), "a", 1.0)])
+
+
+def test_validar_tabla_acepta_el_mes_siguiente_a_la_descarga():
+    assert len(_tabla([Observacion(date(2026, 12, 1), "a", 1.0)])) == 1

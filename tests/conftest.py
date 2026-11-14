@@ -12,17 +12,18 @@ FECHA_DESCARGA = date(2026, 11, 13)
 class ClienteFalso:
     """Doble de `Cliente` que responde con páginas guardadas en un diccionario."""
 
-    def __init__(self, paginas: dict[str, str]) -> None:
+    def __init__(self, paginas: dict[str, str | bytes]) -> None:
         self.paginas = paginas
 
     def existe(self, url: str) -> bool:
         return url in self.paginas
 
     def texto(self, url: str) -> str:
-        return self.paginas[url]
+        return str(self.paginas[url])
 
     def binario(self, url: str) -> bytes:
-        return self.paginas[url].encode()
+        pagina = self.paginas[url]
+        return pagina if isinstance(pagina, bytes) else pagina.encode()
 
 
 @pytest.fixture

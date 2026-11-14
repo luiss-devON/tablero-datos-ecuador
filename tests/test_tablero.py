@@ -92,7 +92,9 @@ def test_tabla_para_mostrar_usa_nombres_legibles_y_orden_reciente_primero(datos)
 
 
 def test_a_csv_conserva_el_esquema_original(datos):
-    texto = tablero.a_csv(datos).decode("utf-8-sig")
+    contenido = tablero.a_csv(datos)
+    assert contenido.startswith(b"\xef\xbb\xbf")
+    texto = contenido.decode("utf-8-sig")
     lineas = texto.splitlines()
     assert lineas[0] == ",".join(COLUMNAS)
     assert len(lineas) == 1 + len(datos)
@@ -105,3 +107,8 @@ def test_resumen_de_fuentes_muestra_ultimo_dato_y_descarga(datos):
     assert resumen.loc["Fuente A", "Último dato"] == "03/2026"
     assert resumen.loc["Fuente B", "Último dato"] == "02/2026"
     assert resumen.loc["Fuente B", "Fecha de descarga"] == "13/11/2026"
+
+
+def test_filtrar_incluye_el_mes_completo_aunque_desde_sea_a_mitad_de_mes(datos):
+    filtrados = tablero.filtrar(datos, ["inflacion_mensual"], date(2026, 2, 15), date(2026, 3, 20))
+    assert filtrados["fecha"].tolist() == [date(2026, 2, 1), date(2026, 3, 1)]
