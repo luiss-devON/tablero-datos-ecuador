@@ -244,7 +244,7 @@ En ambos archivos los valores son números de coma flotante sin redondear (`8.77
 ## Pendientes y decisiones abiertas
 
 1. **Datos del BCE fuera del repositorio.** Decidido: no se versionan. Queda por resolver cómo obtiene esos datos la app desplegada (Fase 2 y Fase 4), ya que solo lee `data/procesados/`, y cómo trata el workflow mensual una fuente cuyos datos no puede subir.
-2. **Series concretas de la versión 1.** Cada fuente ofrece varias series; falta elegir cuáles entran.
-3. **Frecuencia del empleo.** La serie mezcla periodos semestrales, trimestrales y mensuales; falta decidir si la versión 1 usa solo el tramo mensual (desde sep-2020).
+2. **Series concretas de la versión 1.** Decidido: inflación mensual y anual; desempleo, empleo adecuado/pleno y subempleo a nivel nacional; tasas activa y pasiva referenciales.
+3. **Frecuencia del empleo.** Decidido: la versión 1 usa solo el tramo mensual (desde sep-2020).
 4. **Retraso del empleo.** No habrá datos posteriores a mayo 2026 hasta el 22-dic-2026.
-5. **Descubrimiento de enlaces.** Las tres ingestas dependen de raspar una página índice; la del IPC además necesita un respaldo porque la página va un mes por detrás.
+5. **Descubrimiento de enlaces.** Las tres ingestas dependen de raspar una página índice. La del IPC va un mes por detrás, así que la ingesta prueba además la URL del mes siguiente (también en el cambio de año).

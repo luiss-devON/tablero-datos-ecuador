@@ -81,7 +81,11 @@ Los nombres válidos son `inflacion`, `empleo` y `tasas_interes`. Si una fuente 
 continúa con las demás y termina con código de salida 1.
 
 Si una fuente cambia la estructura de su archivo, la ingesta se detiene con un error que
-describe la diferencia, en lugar de intentar interpretarla.
+describe la diferencia, en lugar de intentar interpretarla. Además de la estructura, se
+comprueba que cada serie tenga todos sus meses, que los indicadores de una fuente terminen en
+el mismo mes y que los datos nuevos no pierdan meses ya guardados. Estas comprobaciones cubren
+los cambios previstos, no cualquier cambio posible: conviene revisar el resultado de cada
+actualización.
 
 ## Esquema de los datos
 
@@ -134,6 +138,7 @@ ruff format .
   Este repositorio incluye los datos procesados, que son una transformación de los originales
   (selección de indicadores y cambio de formato).
 - **BCE** (tasas de interés): el Banco Central del Ecuador no publica una licencia de uso
-  explícita, por lo que **sus datos no se incluyen en este repositorio**. El archivo
+  explícita, por lo que **sus series de datos no se incluyen en este repositorio**
+  (`docs/fuentes.md` cita unos pocos valores sueltos como referencia de cotejo). El archivo
   `data/procesados/tasas_interes.csv` se genera localmente al ejecutar el script de
   actualización. Fuente: Banco Central del Ecuador, <https://www.bce.fin.ec>.
