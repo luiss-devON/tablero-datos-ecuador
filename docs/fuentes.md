@@ -229,11 +229,11 @@ En ambos archivos los valores son números de coma flotante sin redondear (`8.77
 - ☑️ Mensual. Por las cabeceras `Last-Modified`, los XLSX de la IEM se publican hacia el día 12 (12-oct y 12-nov de 2026). Son solo dos observaciones, no un calendario oficial.
 - ✅ El boletín etiquetado «octubre 2026» ya incluye las tasas vigentes de noviembre 2026.
 
-### Licencia: pendiente de decisión
+### Licencia: sin licencia explícita, datos no versionados
 
 - ☑️ **No se encontró licencia ni términos de uso en el sitio del BCE.** Se buscó en la portada, la página de transparencia, el mapa del sitio, el índice de la IEM y las páginas de tasas, sin resultados. Las rutas `/terminos-de-uso`, `/terminos-y-condiciones` y `/politica-de-privacidad` devuelven 404. ❓ No se revisaron los PDF del sitio.
 - ☑️ En `datosabiertos.gob.ec`, los conjuntos del BCE `tasas-de-interes-referenciales` e `informacion-estadistica-mensual` figuran con licencia `cc-nc` («Creative Commons Non-Commercial (Any)»). Esa licencia cubre lo publicado en el portal, que para las tasas son solo enlaces.
-- Hasta que se decida cómo tratar esta situación, **los datos del BCE no deben subirse al repositorio**.
+- **Decisión (2026-11-13): los datos del BCE no se versionan.** Ni los archivos originales ni los CSV procesados del BCE se suben al repositorio; el script de ingesta los descarga y genera localmente, y deben quedar excluidos con `.gitignore`. La decisión se puede revisar si el BCE publica una licencia.
 
 ## Acceso automatizado
 
@@ -243,7 +243,7 @@ En ambos archivos los valores son números de coma flotante sin redondear (`8.77
 
 ## Pendientes y decisiones abiertas
 
-1. **Licencia del BCE.** Sin licencia explícita no se pueden subir sus datos al repositorio.
+1. **Datos del BCE fuera del repositorio.** Decidido: no se versionan. Queda por resolver cómo obtiene esos datos la app desplegada (Fase 2 y Fase 4), ya que solo lee `data/procesados/`, y cómo trata el workflow mensual una fuente cuyos datos no puede subir.
 2. **Series concretas de la versión 1.** Cada fuente ofrece varias series; falta elegir cuáles entran.
 3. **Frecuencia del empleo.** La serie mezcla periodos semestrales, trimestrales y mensuales; falta decidir si la versión 1 usa solo el tramo mensual (desde sep-2020).
 4. **Retraso del empleo.** No habrá datos posteriores a mayo 2026 hasta el 22-dic-2026.
