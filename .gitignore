@@ -11,3 +11,6 @@ data/originales/
 # Datos del BCE: no se versionan porque el BCE no publica licencia de uso
 # (ver docs/fuentes.md)
 data/procesados/tasas_interes.csv
+
+# Configuración local de herramientas
+.claude/
