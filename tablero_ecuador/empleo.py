@@ -6,6 +6,7 @@ La estructura de los archivos está descrita en docs/fuentes.md.
 import io
 import re
 from datetime import date
+from urllib.parse import urljoin
 
 import pandas as pd
 
@@ -39,7 +40,7 @@ def extraer_enlace(html: str) -> str:
     enlaces = [(periodo, url) for url, periodo in _ENLACE.findall(html)]
     if not enlaces:
         raise FormatoInesperadoError("No se encontraron tabulados de empleo en la página índice")
-    return max(enlaces)[1]
+    return urljoin(PAGINA_INDICE, max(enlaces)[1])
 
 
 def descubrir_url(cliente: Cliente, hoy: date) -> str:

@@ -16,6 +16,7 @@ from tablero_ecuador.fechas import numero_de_mes
 
 FUENTE = "BCE - Información Estadística Mensual (IEM), cuadro 1.10.1"
 UNIDAD = "% anual"
+UNIDAD_DECLARADA = "Porcentaje"
 PAGINA_PUBLICACIONES = "https://contenido.bce.fin.ec/iem-publicaciones/"
 ARCHIVO = "IEM-1101-e.xlsx"
 INDICADORES = {
@@ -69,9 +70,18 @@ def ubicar_columnas(hoja: pd.DataFrame) -> tuple[int, dict[str, int]]:
     for posicion in range(len(hoja)):
         nombres = [_nombre_de_columna(celda) for celda in hoja.iloc[posicion]]
         if all(nombre in nombres for nombre in INDICADORES):
+            if any(nombres.count(nombre) > 1 for nombre in INDICADORES):
+                raise FormatoInesperadoError(f"Hay columnas de tasas repetidas: {nombres}")
+            _validar_unidad(hoja.iloc[:posicion])
             columnas = {INDICADORES[nombre]: nombres.index(nombre) for nombre in INDICADORES}
             return posicion, columnas
     raise FormatoInesperadoError("No se encontró la cabecera con las tasas activa y pasiva")
+
+
+def _validar_unidad(titulos: pd.DataFrame) -> None:
+    celdas = {str(celda).strip() for celda in titulos.to_numpy().ravel()}
+    if UNIDAD_DECLARADA not in celdas:
+        raise FormatoInesperadoError(f"El cuadro no declara la unidad {UNIDAD_DECLARADA!r}")
 
 
 def limpiar_hoja(hoja: pd.DataFrame) -> list[Observacion]:
@@ -82,6 +92,8 @@ def limpiar_hoja(hoja: pd.DataFrame) -> list[Observacion]:
     for fila in hoja.iloc[cabecera + 1 :].itertuples(index=False):
         anio = _anio_de_celda(fila[0]) or anio
         if pd.isna(fila[1]) or not str(fila[1]).strip():
+            if any(not pd.isna(fila[columna]) for columna in columnas.values()):
+                raise FormatoInesperadoError(f"Hay tasas mensuales sin nombre de mes (año {anio})")
             continue
         if anio is None:
             raise FormatoInesperadoError(f"Mes sin año: {fila[1]!r}")

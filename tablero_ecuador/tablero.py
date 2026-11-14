@@ -71,7 +71,8 @@ def inicio_sugerido(primera: date, ultima: date) -> date:
 
 
 def filtrar(datos: pd.DataFrame, indicadores: list[str], desde: date, hasta: date) -> pd.DataFrame:
-    """Filas de los indicadores elegidos dentro del rango de fechas, ambos extremos incluidos."""
+    """Filas de los indicadores elegidos entre los meses de `desde` y `hasta`, ambos incluidos."""
+    desde = desde.replace(day=1)
     seleccion = (
         datos["indicador"].isin(indicadores) & (datos["fecha"] >= desde) & (datos["fecha"] <= hasta)
     )

@@ -18,7 +18,7 @@ DIRECTORIO_PROCESADOS = Path(__file__).parent / "data" / "procesados"
 FORMATO_FECHA = "DD/MM/YYYY"
 
 
-@st.cache_data
+@st.cache_data(ttl="1h")
 def cargar_datos() -> pd.DataFrame:
     return tablero.cargar_datos(DIRECTORIO_PROCESADOS)
 

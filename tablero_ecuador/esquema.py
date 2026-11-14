@@ -1,12 +1,15 @@
 """Esquema común de los datos procesados y sus validaciones."""
 
+import math
 from collections.abc import Iterable
-from datetime import date
+from datetime import date, timedelta
 from typing import NamedTuple
 
 import pandas as pd
 
 COLUMNAS = ["fecha", "indicador", "valor", "unidad", "fuente", "fecha_descarga"]
+# Las tasas del BCE se publican unos días antes del mes en que rigen.
+MARGEN_DE_FECHAS_FUTURAS = timedelta(days=45)
 
 
 class FormatoInesperadoError(ValueError):
@@ -49,3 +52,40 @@ def validar_tabla(tabla: pd.DataFrame) -> None:
         raise FormatoInesperadoError("Hay fechas repetidas para un mismo indicador")
     if not tabla["fecha"].str.fullmatch(r"\d{4}-\d{2}-01").all():
         raise FormatoInesperadoError("Las fechas deben ser el primer día de cada mes")
+    if not tabla["valor"].map(math.isfinite).all():
+        raise FormatoInesperadoError("La tabla tiene valores infinitos")
+    _validar_fechas_futuras(tabla)
+    _validar_continuidad(tabla)
+
+
+def _validar_fechas_futuras(tabla: pd.DataFrame) -> None:
+    limite = date.fromisoformat(tabla["fecha_descarga"].max()) + MARGEN_DE_FECHAS_FUTURAS
+    if tabla["fecha"].max() > limite.isoformat():
+        raise FormatoInesperadoError(
+            f"Hay fechas posteriores a la descarga: {tabla['fecha'].max()}"
+        )
+
+
+def _numero_de_mes_absoluto(fecha: str) -> int:
+    return int(fecha[:4]) * 12 + int(fecha[5:7])
+
+
+def _validar_continuidad(tabla: pd.DataFrame) -> None:
+    """Cada indicador debe tener todos los meses entre el primero y el último.
+
+    Además, todos los indicadores de una tabla deben terminar en el mismo mes: si uno se
+    queda atrás es señal de que la fuente cambió y parte de los datos dejó de leerse.
+    """
+    for indicador, fechas in tabla.groupby("indicador")["fecha"]:
+        esperados = (
+            _numero_de_mes_absoluto(fechas.max()) - _numero_de_mes_absoluto(fechas.min()) + 1
+        )
+        if len(fechas) != esperados:
+            raise FormatoInesperadoError(
+                f"Faltan meses en {indicador}: hay {len(fechas)} y se esperaban {esperados}"
+            )
+    ultimos = tabla.groupby("indicador")["fecha"].max()
+    if ultimos.nunique() != 1:
+        raise FormatoInesperadoError(
+            f"Los indicadores terminan en meses distintos: {dict(ultimos)}"
+        )

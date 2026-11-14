@@ -19,6 +19,7 @@ from tablero_ecuador.fechas import MESES, numero_de_mes
 FUENTE = "INEC - Índice de Precios al Consumidor (IPC)"
 UNIDAD = "%"
 PAGINA_INDICE = "https://www.ecuadorencifras.gob.ec/indice-de-precios-al-consumidor-{anio}/"
+ARCHIVO_HABITUAL = "Tabulados_y_series_historicas_CSV.zip"
 ZIP_NACIONAL = "DECON_01"
 SERIES = {
     "2.Var_mens.csv": "inflacion_mensual",
@@ -26,7 +27,7 @@ SERIES = {
 }
 
 _ENLACE = re.compile(r"https?://[^\"'\s]*?/Inflacion/(\d{4})/([^/\"'\s]+)/Tabul[^\"'\s]*?CSV\.zip")
-_ANIO = re.compile(r"\d{4}")
+_ANIO = re.compile(r"(19|20)\d{2}")
 
 
 class EnlaceMensual(NamedTuple):
@@ -43,22 +44,37 @@ def extraer_enlaces(html: str) -> list[EnlaceMensual]:
     for coincidencia in _ENLACE.finditer(html):
         anio, carpeta = coincidencia.groups()
         nombre_mes = re.match(r"[^\W\d_]+", carpeta)
-        if nombre_mes is None:
-            continue
-        mes = numero_de_mes(nombre_mes.group())
+        try:
+            mes = numero_de_mes(nombre_mes.group() if nombre_mes else "")
+        except FormatoInesperadoError:
+            continue  # carpetas que no son un mes (anexos, metodologías...)
         enlaces.append(EnlaceMensual(int(anio), mes, coincidencia.group()))
     return enlaces
 
 
-def enlace_del_mes_siguiente(enlace: EnlaceMensual) -> EnlaceMensual | None:
-    """Construye el enlace del mes siguiente con el mismo patrón, dentro del mismo año."""
-    if enlace.mes == 12:
-        return None
-    carpeta_actual = enlace.url.split("/")[-2]
-    siguiente = MESES[enlace.mes]
-    carpeta = siguiente if carpeta_actual.islower() else siguiente.capitalize()
-    url = enlace.url.replace(f"/{carpeta_actual}/", f"/{carpeta}/")
-    return EnlaceMensual(enlace.anio, enlace.mes + 1, url)
+def enlaces_del_mes_siguiente(enlace: EnlaceMensual) -> list[EnlaceMensual]:
+    """Posibles enlaces del mes siguiente, del más al menos probable.
+
+    El INEC no mantiene un patrón fijo, así que se prueban la carpeta en minúsculas y con
+    mayúscula inicial, y el nombre de archivo del enlace conocido además del habitual.
+    """
+    anio, mes = (enlace.anio, enlace.mes + 1) if enlace.mes < 12 else (enlace.anio + 1, 1)
+    raiz, _, carpeta_actual, archivo_actual = enlace.url.rsplit("/", 3)
+    carpetas = [MESES[mes - 1], MESES[mes - 1].capitalize()]
+    if not carpeta_actual.islower():
+        carpetas.reverse()
+    candidatos = []
+    for archivo in dict.fromkeys([archivo_actual, ARCHIVO_HABITUAL]):
+        for carpeta in carpetas:
+            candidatos.append(EnlaceMensual(anio, mes, f"{raiz}/{anio}/{carpeta}/{archivo}"))
+    return candidatos
+
+
+def _siguiente_publicado(cliente: Cliente, enlace: EnlaceMensual) -> EnlaceMensual | None:
+    for candidato in enlaces_del_mes_siguiente(enlace):
+        if cliente.existe(candidato.url):
+            return candidato
+    return None
 
 
 def descubrir_url(cliente: Cliente, hoy: date) -> str:
@@ -77,7 +93,7 @@ def descubrir_url(cliente: Cliente, hoy: date) -> str:
     if not enlaces:
         raise FormatoInesperadoError("No se encontraron enlaces del IPC en la página índice")
     ultimo = max(enlaces, key=lambda enlace: (enlace.anio, enlace.mes))
-    while (siguiente := enlace_del_mes_siguiente(ultimo)) and cliente.existe(siguiente.url):
+    while siguiente := _siguiente_publicado(cliente, ultimo):
         ultimo = siguiente
     return ultimo.url
 
@@ -93,7 +109,10 @@ def leer_series_del_zip(contenido: bytes) -> dict[str, str]:
     series = {}
     for archivo, indicador in SERIES.items():
         ruta = _unico(interior.namelist(), lambda nombre, a=archivo: nombre.endswith("/" + a))
-        series[indicador] = interior.read(ruta).decode("utf-8-sig")
+        try:
+            series[indicador] = interior.read(ruta).decode("utf-8-sig")
+        except UnicodeDecodeError as error:
+            raise FormatoInesperadoError(f"{archivo} no está codificado en UTF-8") from error
     return series
 
 
@@ -116,6 +135,8 @@ def limpiar_serie(texto: str, indicador: str) -> list[Observacion]:
     for fila in filas[cabecera + 1 :]:
         etiqueta = fila[0].strip() if fila else ""
         if not _ANIO.fullmatch(etiqueta):
+            if etiqueta[:1].isdigit():
+                raise FormatoInesperadoError(f"Etiqueta de año no reconocida: {etiqueta!r}")
             fin_de_datos = True
             continue
         if fin_de_datos:
@@ -155,5 +176,8 @@ def limpiar(contenido: bytes, fecha_descarga: date) -> pd.DataFrame:
     """Transforma el ZIP del IPC en la tabla con el esquema común."""
     observaciones: list[Observacion] = []
     for indicador, texto in leer_series_del_zip(contenido).items():
-        observaciones.extend(limpiar_serie(texto, indicador))
+        serie = limpiar_serie(texto, indicador)
+        if not serie:
+            raise FormatoInesperadoError(f"La serie {indicador} no tiene datos")
+        observaciones.extend(serie)
     return construir_tabla(observaciones, UNIDAD, FUENTE, fecha_descarga)
