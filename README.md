@@ -4,8 +4,16 @@ Tablero interactivo con indicadores económicos mensuales de Ecuador, construido
 públicos del Instituto Nacional de Estadística y Censos (INEC) y del Banco Central del
 Ecuador (BCE).
 
-> **Estado:** en construcción. Ya funciona la ingesta de datos; el tablero interactivo
-> (Streamlit) todavía no está implementado.
+> **Estado:** en construcción. Funcionan la ingesta de datos y el tablero en local; faltan la
+> actualización automática y el despliegue.
+
+## Qué ofrece el tablero
+
+- Selector de indicador y comparación de varios indicadores en un mismo gráfico.
+- Filtro por rango de fechas.
+- Gráfico interactivo de serie de tiempo.
+- Tabla con los datos filtrados y descarga en CSV.
+- Fuente de cada indicador, su último dato y la fecha de descarga.
 
 ## Indicadores
 
@@ -39,6 +47,16 @@ macOS) e instala el proyecto con las herramientas de desarrollo:
 ```bash
 pip install -e ".[dev]"
 ```
+
+## Ejecutar el tablero
+
+```bash
+streamlit run app.py
+```
+
+El tablero lee únicamente los CSV de `data/procesados/`; no consulta las fuentes en vivo. Si
+falta el archivo de tasas de interés (no se incluye en el repositorio), el tablero funciona con
+los demás indicadores; para generarlo, actualiza los datos.
 
 ## Actualizar los datos
 
@@ -84,7 +102,8 @@ BCE se redondean a dos decimales, que es la precisión con la que se publican.
 ## Estructura del repositorio
 
 ```
-tablero_ecuador/    Código de ingesta y limpieza (un módulo por fuente)
+app.py              Interfaz del tablero (Streamlit)
+tablero_ecuador/    Ingesta y limpieza (un módulo por fuente) y lógica del tablero
 scripts/            Script de actualización de datos
 tests/              Pruebas; no usan la red
 tests/datos/        Archivos de muestra para las pruebas
