@@ -4,8 +4,9 @@ Tablero interactivo con indicadores económicos mensuales de Ecuador, construido
 públicos del Instituto Nacional de Estadística y Censos (INEC) y del Banco Central del
 Ecuador (BCE).
 
-> **Estado:** en construcción. Funcionan la ingesta de datos y el tablero en local; faltan la
-> actualización automática y el despliegue.
+> **Estado:** versión 1 completa en local. La actualización automática está configurada y las
+> instrucciones de despliegue están en [docs/despliegue.md](docs/despliegue.md); el tablero
+> todavía no está publicado.
 
 ## Qué ofrece el tablero
 
@@ -87,6 +88,15 @@ el mismo mes y que los datos nuevos no pierdan meses ya guardados. Estas comprob
 los cambios previstos, no cualquier cambio posible: conviene revisar el resultado de cada
 actualización.
 
+## Actualización automática y despliegue
+
+Un workflow de GitHub Actions actualiza los datos del INEC una vez al mes y hace commit solo
+si cambiaron. Los detalles, sus limitaciones y los pasos para publicar el tablero en Streamlit
+Community Cloud están en [docs/despliegue.md](docs/despliegue.md).
+
+`requirements.txt` existe para el despliegue y el workflow; repite las dependencias de
+`pyproject.toml` y una prueba comprueba que coincidan.
+
 ## Esquema de los datos
 
 Cada archivo de `data/procesados/` es un CSV en UTF-8 con una fila por indicador y mes:
@@ -114,6 +124,9 @@ tests/datos/        Archivos de muestra para las pruebas
 data/procesados/    Datos listos para el tablero
 data/originales/    Archivos descargados sin modificar (no se versionan)
 docs/fuentes.md     Reconocimiento de las fuentes de datos
+docs/despliegue.md  Actualización automática y despliegue
+.github/workflows/  Workflow de actualización mensual
+requirements.txt    Dependencias para el despliegue
 ```
 
 ## Pruebas y calidad
