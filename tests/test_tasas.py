@@ -175,3 +175,11 @@ def test_limpiar_acepta_el_anio_guardado_como_numero(xlsx_tasas):
 
 def test_extraer_enlace_toma_el_cuadro_de_tasas_referenciales():
     assert tasas.extraer_enlace(HTML_INDICE, URL_INDICE) == URL_ARCHIVO
+
+
+def test_limpiar_rechaza_numeros_guardados_como_texto(xlsx_tasas):
+    def cambio(hoja):
+        hoja["E10"] = "1.11"
+
+    with pytest.raises(FormatoInesperadoError, match="no numérico"):
+        tasas.limpiar(_modificar(xlsx_tasas, cambio), FECHA_DESCARGA)

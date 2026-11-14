@@ -100,3 +100,13 @@ def test_con_tasas_la_app_no_muestra_el_aviso(app, tmp_path):
     app.run()
     assert not app.exception
     assert not any(AVISO_TASAS in caption.value for caption in app.caption)
+
+
+def test_cambiar_el_indicador_principal_conserva_el_resto_de_la_comparacion(app, tmp_path):
+    _guardar(tmp_path, "subempleo", "Fuente B")
+    app.run()
+    app.sidebar.multiselect[0].select("desempleo").select("subempleo").run()
+    app.sidebar.selectbox[0].select("desempleo").run()
+    assert not app.exception
+    assert app.sidebar.multiselect[0].value == ["subempleo"]
+    assert set(app.dataframe[0].value["Indicador"]) == {"Desempleo", "Subempleo"}

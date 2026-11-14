@@ -11,7 +11,12 @@ from urllib.parse import urljoin
 import pandas as pd
 
 from tablero_ecuador.cliente import Cliente
-from tablero_ecuador.esquema import FormatoInesperadoError, Observacion, construir_tabla
+from tablero_ecuador.esquema import (
+    FormatoInesperadoError,
+    Observacion,
+    a_numero,
+    construir_tabla,
+)
 from tablero_ecuador.fechas import numero_de_mes
 
 FUENTE = "BCE - Información Estadística Mensual (IEM), cuadro 1.10.1"
@@ -110,12 +115,7 @@ def _anio_de_celda(celda: object) -> int | None:
 def _observaciones_del_mes(fecha: date, fila: tuple, columnas: dict[str, int]) -> list[Observacion]:
     observaciones = []
     for indicador, columna in columnas.items():
-        try:
-            valor = float(fila[columna])
-        except (TypeError, ValueError) as error:
-            raise FormatoInesperadoError(f"Valor no numérico en {indicador} {fecha}") from error
-        if pd.isna(valor):
-            raise FormatoInesperadoError(f"Valor vacío en {indicador} {fecha}")
+        valor = a_numero(fila[columna], f"{indicador} {fecha}")
         observaciones.append(Observacion(fecha, indicador, round(valor, DECIMALES)))
     return observaciones
 

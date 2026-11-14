@@ -11,7 +11,12 @@ from urllib.parse import urljoin
 import pandas as pd
 
 from tablero_ecuador.cliente import Cliente
-from tablero_ecuador.esquema import FormatoInesperadoError, Observacion, construir_tabla
+from tablero_ecuador.esquema import (
+    FormatoInesperadoError,
+    Observacion,
+    a_numero,
+    construir_tabla,
+)
 from tablero_ecuador.fechas import fecha_de_periodo_abreviado
 
 FUENTE = "INEC - Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU)"
@@ -72,19 +77,10 @@ def limpiar_hoja(datos: pd.DataFrame) -> list[Observacion]:
         fecha = fecha_de_periodo_abreviado(str(periodo))
         if fecha < INICIO_MENSUAL:
             continue
-        observaciones.append(Observacion(fecha, indicador, _numero(valor, fecha, indicador)))
+        numero = a_numero(valor, f"{indicador} {fecha}")
+        observaciones.append(Observacion(fecha, indicador, numero))
     _validar_indicadores(observaciones)
     return observaciones
-
-
-def _numero(valor: object, fecha: date, indicador: str) -> float:
-    try:
-        numero = float(valor)  # type: ignore[arg-type]
-    except (TypeError, ValueError) as error:
-        raise FormatoInesperadoError(f"Valor no numérico en {indicador} {fecha}") from error
-    if pd.isna(numero):
-        raise FormatoInesperadoError(f"Valor vacío en {indicador} {fecha}")
-    return numero
 
 
 def _validar_indicadores(observaciones: list[Observacion]) -> None:

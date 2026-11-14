@@ -16,6 +16,7 @@ from tablero_ecuador import tablero
 
 DIRECTORIO_PROCESADOS = Path(__file__).parent / "data" / "procesados"
 FORMATO_FECHA = "DD/MM/YYYY"
+CLAVE_COMPARADOS = "comparados"
 
 
 @st.cache_data(ttl="1h")
@@ -28,9 +29,13 @@ def elegir_indicadores(datos: pd.DataFrame) -> list[str]:
     disponibles = tablero.indicadores_disponibles(datos)
     principal = st.sidebar.selectbox("Indicador", disponibles, format_func=tablero.etiqueta)
     otros = [indicador for indicador in disponibles if indicador != principal]
+    # Al cambiar el indicador principal se conserva el resto de la comparación.
+    previos = st.session_state.get(CLAVE_COMPARADOS, [])
+    st.session_state[CLAVE_COMPARADOS] = [indicador for indicador in previos if indicador in otros]
     comparados = st.sidebar.multiselect(
         "Comparar con",
         otros,
+        key=CLAVE_COMPARADOS,
         format_func=tablero.etiqueta,
         placeholder="Elige otros indicadores",
         help="Agrega indicadores al mismo gráfico. Todos se miden en porcentaje.",

@@ -1,6 +1,7 @@
 """Esquema común de los datos procesados y sus validaciones."""
 
 import math
+import numbers
 from collections.abc import Iterable
 from datetime import date, timedelta
 from typing import NamedTuple
@@ -22,6 +23,19 @@ class Observacion(NamedTuple):
     fecha: date
     indicador: str
     valor: float
+
+
+def a_numero(celda: object, descripcion: str) -> float:
+    """Convierte una celda numérica de una hoja de cálculo.
+
+    Rechaza textos (aunque parezcan números), booleanos y celdas vacías: si la fuente deja
+    de publicar números es un cambio de formato que hay que revisar.
+    """
+    if isinstance(celda, bool) or not isinstance(celda, numbers.Real):
+        raise FormatoInesperadoError(f"Valor no numérico en {descripcion}: {celda!r}")
+    if math.isnan(celda):
+        raise FormatoInesperadoError(f"Valor vacío en {descripcion}")
+    return float(celda)
 
 
 def construir_tabla(

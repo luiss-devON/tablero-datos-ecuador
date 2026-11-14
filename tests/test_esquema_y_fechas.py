@@ -6,6 +6,7 @@ from tablero_ecuador.esquema import (
     COLUMNAS,
     FormatoInesperadoError,
     Observacion,
+    a_numero,
     construir_tabla,
     validar_tabla,
 )
@@ -118,3 +119,19 @@ def test_validar_tabla_rechaza_fechas_muy_posteriores_a_la_descarga():
 
 def test_validar_tabla_acepta_el_mes_siguiente_a_la_descarga():
     assert len(_tabla([Observacion(date(2026, 12, 1), "a", 1.0)])) == 1
+
+
+def test_a_numero_acepta_enteros_y_decimales():
+    assert a_numero(3, "x") == 3.0
+    assert a_numero(3.25, "x") == 3.25
+
+
+@pytest.mark.parametrize("celda", ["3.06", "-", True, None])
+def test_a_numero_rechaza_lo_que_no_es_un_numero(celda):
+    with pytest.raises(FormatoInesperadoError, match="no numérico"):
+        a_numero(celda, "x")
+
+
+def test_a_numero_rechaza_celdas_vacias():
+    with pytest.raises(FormatoInesperadoError, match="Valor vacío"):
+        a_numero(float("nan"), "x")

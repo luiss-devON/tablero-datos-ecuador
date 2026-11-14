@@ -181,3 +181,13 @@ def test_extraer_enlace_resuelve_rutas_relativas_y_nombres_con_sufijo():
 def test_extraer_enlace_ordena_bien_el_cambio_de_anio():
     html = HTML_INDICE.replace("202602", "202701").replace("Febrero_2026", "Enero_2027")
     assert "202701_Tabulados" in empleo.extraer_enlace(html)
+
+
+def test_limpiar_rechaza_numeros_guardados_como_texto(xlsx_empleo):
+    def cambio(libro):
+        for fila in libro[empleo.HOJA].iter_rows(min_row=4):
+            if fila[1].value == "may-26" and fila[2].value == "Desempleo (%)":
+                fila[3].value = "3.06"
+
+    with pytest.raises(FormatoInesperadoError, match="no numérico"):
+        empleo.limpiar(_modificar(xlsx_empleo, cambio), FECHA_DESCARGA)

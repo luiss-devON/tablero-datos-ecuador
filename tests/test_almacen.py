@@ -73,3 +73,27 @@ def test_leer_tabla_rechaza_valores_no_numericos(tmp_path):
     ruta.write_text(ruta.read_text(encoding="utf-8").replace(",1.0,", ",n.d.,"), encoding="utf-8")
     with pytest.raises(FormatoInesperadoError, match="no numéricos"):
         leer_tabla(ruta)
+
+
+def _serie_con_valores(valores: list[float]):
+    observaciones = [
+        Observacion(date(2026, mes, 1), "a", valor) for mes, valor in enumerate(valores, start=1)
+    ]
+    return construir_tabla(observaciones, "%", "Fuente de prueba", date(2026, 11, 13))
+
+
+def test_guardar_acepta_revisiones_pequenas_de_valores_ya_guardados(tmp_path):
+    ruta = tmp_path / "a.csv"
+    guardar_si_cambio(_serie_con_valores([3.5, 4.0, 0.0]), ruta)
+    assert guardar_si_cambio(_serie_con_valores([3.6, 3.9, 0.1]), ruta) is True
+    assert leer_tabla(ruta)["valor"].tolist() == [3.6, 3.9, 0.1]
+
+
+@pytest.mark.parametrize("factor", [0.01, 100])
+def test_guardar_rechaza_un_cambio_de_escala(tmp_path, factor):
+    ruta = tmp_path / "a.csv"
+    originales = [3.5, 4.0, 4.5]
+    guardar_si_cambio(_serie_con_valores(originales), ruta)
+    with pytest.raises(FormatoInesperadoError, match="cambiaron de escala"):
+        guardar_si_cambio(_serie_con_valores([valor * factor for valor in originales]), ruta)
+    assert leer_tabla(ruta)["valor"].tolist() == originales
