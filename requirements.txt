@@ -1,0 +1,6 @@
+# Dependencias de ejecución para Streamlit Community Cloud y GitHub Actions.
+# Deben coincidir con las de pyproject.toml (lo comprueba tests/test_dependencias.py).
+pandas>=2.2
+openpyxl>=3.1
+plotly>=5.20
+streamlit>=1.52

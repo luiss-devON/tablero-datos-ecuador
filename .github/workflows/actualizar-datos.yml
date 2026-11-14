@@ -1,0 +1,58 @@
+name: Actualizar datos
+
+on:
+  schedule:
+    # Día 28 de cada mes a las 12:00 UTC (07:00 en Ecuador). Para entonces el INEC ya
+    # publicó normalmente el IPC y la ENEMDU del mes anterior (ver docs/fuentes.md).
+    - cron: "0 12 28 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: actualizar-datos
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    name: Actualizar los datos del INEC
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener el repositorio
+        uses: actions/checkout@v7
+
+      - name: Preparar Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      # Solo las fuentes del INEC: los datos del BCE no se versionan (ver docs/fuentes.md).
+      - name: Descargar y procesar los datos
+        id: actualizar
+        continue-on-error: true
+        run: python scripts/actualizar_datos.py --fuente inflacion --fuente empleo
+
+      - name: Guardar los cambios, si los hay
+        run: |
+          if [ -z "$(git status --porcelain data/procesados)" ]; then
+            echo "Sin cambios en los datos: no se hace commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/procesados
+          git commit -m "Actualiza los datos del INEC ($(date -u +%Y-%m-%d))"
+          git push
+
+      # Si una fuente falló, los datos de la otra ya quedaron guardados; el fallo se
+      # reporta al final para que GitHub avise.
+      - name: Avisar si alguna fuente falló
+        if: steps.actualizar.outcome == 'failure'
+        run: |
+          echo "Al menos una fuente no se pudo actualizar; revisa el paso anterior."
+          exit 1
