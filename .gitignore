@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Archivos originales descargados: se pueden volver a obtener con el script
+data/originales/
+
+# Datos del BCE: no se versionan porque el BCE no publica licencia de uso
+# (ver docs/fuentes.md)
+data/procesados/tasas_interes.csv
