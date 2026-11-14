@@ -34,9 +34,10 @@ En GitHub: **Actions → Actualizar datos → Run workflow**.
 
 ### Limitaciones conocidas
 
-- **Sin probar en GitHub.** El workflow se validó en local (sintaxis y lógica de «commit solo
-  si hay cambios»), pero no se ha ejecutado todavía en GitHub Actions. En particular, no se ha
-  comprobado que el sitio del INEC responda a las máquinas de GitHub.
+- **Commit automático sin estrenar.** El workflow ya se ejecutó en GitHub Actions (14 de
+  noviembre de 2026): descargó y procesó las dos fuentes del INEC y, como no había datos
+  nuevos, no hizo commit. El caso contrario (hay datos nuevos y el workflow sube el commit)
+  solo se ha probado en una simulación local.
 - **Workflows programados inactivos.** En repositorios públicos, GitHub desactiva los
   workflows programados tras 60 días sin actividad en el repositorio. Si ocurre, se reactivan
   desde la pestaña **Actions**.

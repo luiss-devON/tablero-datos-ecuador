@@ -1,5 +1,7 @@
 # Tablero de datos abiertos de Ecuador
 
+[![Pruebas](https://github.com/luiss-devON/tablero-datos-ecuador/actions/workflows/pruebas.yml/badge.svg)](https://github.com/luiss-devON/tablero-datos-ecuador/actions/workflows/pruebas.yml)
+
 Tablero interactivo con indicadores económicos mensuales de Ecuador, construido con datos
 públicos del Instituto Nacional de Estadística y Censos (INEC) y del Banco Central del
 Ecuador (BCE).
@@ -125,7 +127,8 @@ data/procesados/    Datos listos para el tablero
 data/originales/    Archivos descargados sin modificar (no se versionan)
 docs/fuentes.md     Reconocimiento de las fuentes de datos
 docs/despliegue.md  Actualización automática y despliegue
-.github/workflows/  Workflow de actualización mensual
+.github/workflows/  Workflows de actualización mensual y de pruebas
+LICENSE             Licencia del código (MIT)
 requirements.txt    Dependencias para el despliegue
 ```
 
@@ -142,6 +145,14 @@ ruff check .
 ```bash
 ruff format .
 ```
+
+Las pruebas y el linter se ejecutan también en GitHub Actions con cada cambio en `main`,
+con Python 3.11 y 3.12.
+
+## Licencia
+
+El código de este repositorio se distribuye bajo la [licencia MIT](LICENSE). Los datos tienen
+sus propias condiciones, que se detallan a continuación.
 
 ## Fuentes y licencias de los datos
 
